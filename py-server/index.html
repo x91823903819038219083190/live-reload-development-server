@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LiveReload Server — README Guide</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body data-theme="dark">
+  <nav class="toc">
+    <a href="#summary">Summary</a>
+    <a href="#quick-start">Quick start</a>
+    <a href="#steps">Step-by-step</a>
+    <a href="#notes">Notes & improvements</a>
+    <button id="theme-icon-btn" aria-label="Toggle theme" class="btn" style="margin-left:auto;display:flex;align-items:center;gap:8px;">
+      <span id="theme-icon" aria-hidden="true"></span>
+      <span class="small" style="color:var(--muted);">Theme</span>
+    </button>
+  </nav>
+
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>LiveReload Server</h1>
+        <p class="lead">A compact, readable documentation page that explains the <code>server.py</code> live-reload dev server step-by-step.</p>
+        <div class="meta">
+          <div class="badge">Language: Python</div>
+          <div class="badge">Ports: HTTP 8080, WS 8765</div>
+          <div class="badge">Binding: localhost</div>
+        </div>
+      </div>
+    </header>
+
+    <main>
+<section id="summary" class="card">
+<h2>Summary</h2>
+<p class="muted">This small dev server serves static files over HTTP, injects a live-reload script into HTML pages, accepts bare WebSocket connections, and watches the filesystem for changes — telling browsers to reload or hot-swap CSS.</p>
+</section>
+
+<section id="quick-start" class="card">
+<h2>Quick start</h2>
+<pre><code>python server.py</code></pre>
+<div class="small">Then open <strong>http://localhost:8080</strong> in your browser. Edit files in the project folder — CSS will hot-swap, HTML/JS will trigger a reload.</div>
+</section>
+
+<section id="steps" class="card">
+<h2>Step-by-step (detailed)</h2>
+<div class="steps">
+<!-- steps content unchanged -->
+<div class="container">
+  <ol>
+    <li>
+      <strong>File Snapshots</strong> – Scans the directory for files and records modification times.
+      <pre><code class="language-python">
+def file_snapshots(base_dir="."):
+  snaps = {}
+  for root, dirs, files in os.walk(base_dir):
+      ...
+  return snaps
+      </code></pre>
+    </li>
+
+    <li>
+      <strong>Custom HTTP Handler</strong> – Serves HTML files and injects a JavaScript snippet for live reload.
+      <pre><code class="language-python">
+class LiveReloadHandler(SimpleHTTPRequestHandler):
+  def do_GET(self):
+      ...
+      </code></pre>
+    </li>
+
+    <li>
+      <strong>WebSocket Server</strong> – Accepts connections from browsers to send reload/update messages.
+      <pre><code class="language-python">
+def ws_server():
+  sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+  sock.bind((HOST, WS_PORT))
+  ...
+      </code></pre>
+    </li>
+
+    <li>
+      <strong>Build & Send Frames</strong> – Prepares WebSocket frames and broadcasts messages to clients.
+      <pre><code class="language-python">
+def send_message(msg: str):
+  frame = build_frame(msg)
+  for c in clients:
+      c.send(frame)
+      </code></pre>
+    </li>
+
+    <li>
+      <strong>File Watcher</strong> – Monitors files for changes and triggers reload or CSS updates.
+      <pre><code class="language-python">
+def file_watcher():
+  last_snap = file_snapshots(".")
+  while True:
+      ...
+      </code></pre>
+    </li>
+
+    <li>
+      <strong>Main Thread</strong> – Runs the HTTP server, WebSocket server, and file watcher together.
+      <pre><code class="language-python">
+if __name__ == "__main__":
+  threading.Thread(target=ws_server, daemon=True).start()
+  ...
+      </code></pre>
+    </li>
+  </ol>
+  <p>This setup creates a <em>live reload development server</em>, refreshing the browser automatically when files change.</p>
+</div>
+</div>
+</section>
+
+<section id="notes" class="card">
+<h2>Notes & improvements</h2>
+<ul class="muted">
+<li><strong>Incoming frames not parsed:</strong> the server doesn't parse masked client frames — it only detects disconnects.</li>
+<li><strong>JSON building:</strong> use <code>json.dumps()</code> to avoid issues with special chars.</li>
+<li><strong>Deletion detection:</strong> deleted files aren't reported.</li>
+<li><strong>Efficiency:</strong> consider <code>watchdog</code> or inotify for large projects.</li>
+<li><strong>Security:</strong> safe on localhost, be cautious if exposed.</li>
+</ul>
+</section>
+</main>
+
+    <footer>
+      Tip: Use the copy buttons on the code blocks to paste snippets into your editor.
+    </footer>
+  </div>
+
+  <script src="main.js"></script>
+</body>
+</html>
